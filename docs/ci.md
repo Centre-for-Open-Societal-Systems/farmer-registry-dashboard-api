@@ -13,6 +13,12 @@ syntax, pinned dependency consistency, Ruff and formatting are also checked.
 Auth tests validate asymmetric tokens, issuer/audience/expiry, service roles,
 failed discovery and key rotation; authorized chart queries use PostgreSQL.
 
+Promotion is checked by `ci/check_promotion.sh` in both GitHub Actions (job
+`promotion`) and Jenkins. Pull requests must go `develop` → `staging` → `main`.
+On `main`, the production gate requires main's git tree to be the tree of a
+`staging` commit and archives `reports/release.json`. Prod runs main's image,
+copied by digest from the image UAT ran, so main must never hold untested code.
+
 This repository does not publish images or deploy. The owning registry pipeline
 still builds the API from the unchanged root Dockerfile and owns image/source
 provenance, managed secrets, reporting views, Helm and live acceptance. A local
