@@ -9,6 +9,9 @@ COPY --from=builder /app/wheels /wheels
 RUN pip install --no-cache /wheels/*
 
 COPY ./app /app/app
+# The build context can carry restrictive file modes (a Jenkins checkout with a 077 umask): make the
+# application readable by the unprivileged user below.
+RUN chmod -R a+rX /app
 # Run as an unprivileged user (numeric uid so Kubernetes runAsNonRoot can verify it).
 # The app only reads /app and listens on 8000; gunicorn's worker heartbeat files go to /tmp.
 RUN groupadd --system --gid 10001 app \
