@@ -84,13 +84,13 @@ deployment remain owned by the Farmer registry.
 | --- | --- | --- |
 | `develop` | Integration branch. Every change is a pull request into `develop`. | New Dev |
 | `staging` | What runs on staging. Changes only through a promotion pull request. | staging |
-| `main` | Released code; release tags are cut here. | (release) |
+| `main` | Released code; release tags are cut here. Only code staging ran (checked). | prod (ATI), by digest, through farmer-registry's gated operator job |
 
 1. Branch from `develop` (`feat/...`, `fix/...`, `ci/...`, `docs/...`) and open the pull request against `develop`. Merge once the checks are green and the change is reviewed.
 2. The merge builds and delivers to New Dev automatically.
 3. **Promotion:** a maintainer opens one pull request `develop` → `staging` and merges it with a merge commit (no squash or rebase, so `staging` keeps the commits New Dev ran). The push to `staging` builds and delivers to staging. Staging builds are started only by that push, never by a branch scan.
 4. Never commit to `staging` directly. A fix goes into `develop` first and is promoted.
-5. Release: pull request `staging` → `main` after staging sign-off, then tag.
+5. Release: pull request `staging` → `main` after staging sign-off, merged with a merge commit, then tag. CI refuses a pull request into `main` from any branch but `staging`, and a `main` whose tree is not the tree of a `staging` commit (`ci/check_promotion.sh`).
 
 Requested protection for `develop` and `staging` (set by an organisation admin): pull request required, checks green, no force push, no deletion. The default branch should be `develop`.
 
@@ -99,4 +99,5 @@ Requested protection for `develop` and `staging` (set by an organisation admin):
 - Jenkins job: OAN Registries & Dashboard » farmer-registry-dashboard-api (checks only)
 - `develop`: checks; the farmer-registry develop build packages the image and deploys it to New Dev
 - `staging`: checks; staging runs the image of the farmer-registry build that is promoted. Promote this repository together with farmer-registry so `staging` here is the commit staging runs
+- `main`: checks plus the production gate (main holds only code staging ran; `reports/release.json` archived). Prod does not rebuild: farmer-registry's operator action `dashboard-api-promote-main` copies the digest staging runs to `eoan/farmer-registry/dashboard-api:main-<commit12>`, and `prod-deploy` delivers and verifies it (farmer-registry `docs/operations/dashboard-api-production.md`)
 - Versions: built by the owning registry pipeline as `dashboard-api` / `dashboard-ui` with the registry's version (`<version>-develop.<build>`)
